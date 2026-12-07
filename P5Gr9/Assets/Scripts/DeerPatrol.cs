@@ -1,14 +1,24 @@
 
-
+using System.Collections;
 using UnityEngine;
 
 public class DeerPatrol : MonoBehaviour
 {
-    [Header("Walking")]
+    [Header("Patrol")]
     public Transform pointA;
     public Transform pointB;
     public float speed = 1.2f;
     public float turnSpeed = 4f;
+
+    [Header("Apple")]
+    public float appleApproachSpeed = 1.5f;
+    public float eatingDistance = 1.3f;
+    public float eatingDuration = 2f;
+
+    [Header("Eating Movement")]
+    public Transform headBone;
+    public Vector3 headDownEuler = new Vector3(35f, 0f, 0f);
+    public float headMovementSpeed = 3f;
 
     [Header("Ground")]
     public LayerMask groundLayers;
@@ -18,53 +28,141 @@ public class DeerPatrol : MonoBehaviour
     [Header("Animation")]
     public Animator animator;
 
-    private Transform target;
-    private bool isEating = false;
+    private Transform patrolTarget;
+    private Transform appleTarget;
+    private bool goingToApple;
+    private bool eating;
 
-    void Start()
+    private void Start()
     {
-        target = pointA;
-
+        patrolTarget = pointA;
         UpdateAnimation(false);
         SnapToGround();
     }
 
-    void Update()
+    private void Update()
     {
-        if (isEating || pointA == null || pointB == null)
+        if (eating)
+            return;
+
+        if (goingToApple && appleTarget != null)
         {
-            UpdateAnimation(false);
+            MoveTowardsApple();
             return;
         }
 
-        Vector3 direction = target.position - transform.position;
+        if (pointA == null || pointB == null)
+            return;
+
+        Vector3 direction = patrolTarget.position - transform.position;
         direction.y = 0f;
 
         if (direction.magnitude < 0.3f)
         {
-            target = target == pointA ? pointB : pointA;
+            patrolTarget = patrolTarget == pointA ? pointB : pointA;
             return;
         }
 
-        direction.Normalize();
+        MoveDeer(direction.normalized, speed);
+    }
 
-        transform.position +=
-            direction * speed * Time.deltaTime;
+    public void GoToApple(Transform apple)
+    {
+        if (apple == null || eating)
+            return;
 
-        transform.rotation = Quaternion.Slerp(
-            transform.rotation,
-            Quaternion.LookRotation(direction),
-            turnSpeed * Time.deltaTime
-        );
+        appleTarget = apple;
+        goingToApple = true;
+    }
+
+    private void MoveTowardsApple()
+    {
+        Vector3 direction = appleTarget.position - transform.position;
+        direction.y = 0f;
+
+        if (direction.magnitude <= eatingDistance)
+        {
+            StartCoroutine(EatApple());
+            return;
+        }
+
+        MoveDeer(direction.normalized, appleApproachSpeed);
+    }
+
+    private void MoveDeer(Vector3 direction, float movementSpeed)
+    {
+        transform.position += direction * movementSpeed * Time.deltaTime;
+
+        if (direction.sqrMagnitude > 0.001f)
+        {
+            Quaternion targetRotation = Quaternion.LookRotation(direction);
+            transform.rotation = Quaternion.Slerp(
+                transform.rotation,
+                targetRotation,
+                turnSpeed * Time.deltaTime
+            );
+        }
 
         SnapToGround();
         UpdateAnimation(true);
     }
 
-    void SnapToGround()
+    private IEnumerator EatApple()
     {
-        Vector3 rayOrigin =
-            transform.position + Vector3.up * raycastHeight;
+        eating = true;
+        goingToApple = false;
+        UpdateAnimation(false);
+
+        if (headBone != null)
+        {
+            Quaternion originalRotation = headBone.localRotation;
+            Quaternion loweredRotation =
+                originalRotation * Quaternion.Euler(headDownEuler);
+
+            float t = 0f;
+
+            while (t < 1f)
+            {
+                t += Time.deltaTime * headMovementSpeed;
+                headBone.localRotation = Quaternion.Slerp(
+                    originalRotation,
+                    loweredRotation,
+                    Mathf.Clamp01(t)
+                );
+                yield return null;
+            }
+
+            yield return new WaitForSeconds(eatingDuration);
+
+            t = 0f;
+
+            while (t < 1f)
+            {
+                t += Time.deltaTime * headMovementSpeed;
+                headBone.localRotation = Quaternion.Slerp(
+                    loweredRotation,
+                    originalRotation,
+                    Mathf.Clamp01(t)
+                );
+                yield return null;
+            }
+        }
+        else
+        {
+            yield return new WaitForSeconds(eatingDuration);
+        }
+
+        if (appleTarget != null)
+            Destroy(appleTarget.gameObject);
+
+        appleTarget = null;
+        eating = false;
+        patrolTarget = pointA;
+    }
+
+    private void SnapToGround()
+    {
+        Vector3 rayOrigin = transform.position + Vector3.up * raycastHeight;
 
         if (Physics.Raycast(
             rayOrigin,
@@ -80,20 +178,13 @@ public class DeerPatrol : MonoBehaviour
         }
     }
 
-    void UpdateAnimation(bool walking)
+    private void UpdateAnimation(bool walking)
     {
         if (animator == null)
             return;
 
         animator.SetFloat("Vert", walking ? 1f : 0f);
         animator.SetFloat("State", 0f);
-    }
-
-    public void SetEating(bool value)
-    {
-        isEating = value;
-
-        UpdateAnimation(false);
     }
 }
 
