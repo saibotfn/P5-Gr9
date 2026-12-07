@@ -6,38 +6,43 @@ using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
 public class AppleLanding : MonoBehaviour
 {
+    [Header("Deer")]
     public DeerPatrol deer;
+
+    [Header("Ground")]
     public string groundTag = "Ground";
 
     private XRGrabInteractable grabInteractable;
     private Rigidbody rb;
+
     private bool released;
     private bool hasLanded;
 
-    void Awake()
+    private void Awake()
     {
         grabInteractable = GetComponent<XRGrabInteractable>();
         rb = GetComponent<Rigidbody>();
     }
 
-    void OnEnable()
+    private void OnEnable()
     {
         if (grabInteractable != null)
             grabInteractable.selectExited.AddListener(OnReleased);
     }
 
-    void OnDisable()
+    private void OnDisable()
     {
         if (grabInteractable != null)
             grabInteractable.selectExited.RemoveListener(OnReleased);
     }
 
-    void OnReleased(SelectExitEventArgs args)
+    private void OnReleased(SelectExitEventArgs args)
     {
         released = true;
+        hasLanded = false;
     }
 
-    void OnCollisionEnter(Collision collision)
+    private void OnCollisionEnter(Collision collision)
     {
         if (!released || hasLanded)
             return;
@@ -49,7 +54,7 @@ public class AppleLanding : MonoBehaviour
         }
     }
 
-    IEnumerator WaitUntilSettled()
+    private IEnumerator WaitUntilSettled()
     {
         float stillTime = 0f;
         float maxWait = 4f;
@@ -66,7 +71,9 @@ public class AppleLanding : MonoBehaviour
         }
 
         if (deer != null)
+        {
             deer.GoToApple(transform);
+            Debug.Log("Deer is going to the apple!");
+        }
     }
 }
-

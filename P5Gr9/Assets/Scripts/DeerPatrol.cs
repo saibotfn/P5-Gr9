@@ -1,4 +1,6 @@
 
+
+
 using System.Collections;
 using UnityEngine;
 
@@ -15,10 +17,15 @@ public class DeerPatrol : MonoBehaviour
     public float eatingDistance = 1.3f;
     public float eatingDuration = 2f;
 
-    [Header("Eating Movement")]
+    [Header("Head Eating Movement")]
     public Transform headBone;
     public Vector3 headDownEuler = new Vector3(35f, 0f, 0f);
     public float headMovementSpeed = 3f;
+
+    [Header("Stampede")]
+    public float stampedeSpeed = 5f;
+    public bool startStampedeOnStart = true;
+    public Vector3 testRunDirection = new Vector3(0f, 0f, 1f);
 
     [Header("Ground")]
     public LayerMask groundLayers;
@@ -30,27 +37,67 @@ public class DeerPatrol : MonoBehaviour
 
     private Transform patrolTarget;
     private Transform appleTarget;
+
     private bool goingToApple;
     private bool eating;
+    private bool stampeding;
+
+    private Vector3 stampedeDirection;
+
+    private Quaternion headRestRotation;
+    private float headBlend;
 
     private void Start()
     {
         patrolTarget = pointA;
+
+        if (headBone != null)
+            headRestRotation = headBone.localRotation;
+
         UpdateAnimation(false);
         SnapToGround();
+
+        // TEST MODE: Start running immediately.
+        if (startStampedeOnStart)
+        {
+            StartStampede(testRunDirection, stampedeSpeed);
+        }
     }
 
     private void Update()
     {
-        if (eating)
-            return;
+        // Stampede mode
+        if (stampeding)
+        {
+            transform.position +=
+                stampedeDirection * stampedeSpeed * Time.deltaTime;
 
+            transform.rotation = Quaternion.Slerp(
+                transform.rotation,
+                Quaternion.LookRotation(stampedeDirection),
+                turnSpeed * Time.deltaTime
+            );
+
+            SnapToGround();
+            UpdateRunningAnimation();
+            return;
+        }
+
+        // Eating mode
+        if (eating)
+        {
+            UpdateAnimation(false);
+            return;
+        }
+
+        // Walk toward apple
         if (goingToApple && appleTarget != null)
         {
             MoveTowardsApple();
             return;
         }
 
+        // Normal patrol
         if (pointA == null || pointB == null)
             return;
 
@@ -66,22 +113,52 @@ public class DeerPatrol : MonoBehaviour
         MoveDeer(direction.normalized, speed);
     }
 
+    private void LateUpdate()
+    {
+        if (headBone == null)
+            return;
+
+        float targetBlend = eating ? 1f : 0f;
+
+        headBlend = Mathf.MoveTowards(
+            headBlend,
+            targetBlend,
+            headMovementSpeed * Time.deltaTime
+        );
+
+        Quaternion loweredRotation =
+            headRestRotation * Quaternion.Euler(headDownEuler);
+
+        headBone.localRotation = Quaternion.Slerp(
+            headRestRotation,
+            loweredRotation,
+            headBlend
+        );
+    }
+
+    // Called by AppleLanding
     public void GoToApple(Transform apple)
     {
-        if (apple == null || eating)
+        if (apple == null || eating || stampeding)
             return;
 
         appleTarget = apple;
         goingToApple = true;
+
+        Debug.Log(name + " is walking toward the apple!");
     }
 
     private void MoveTowardsApple()
     {
+        if (appleTarget == null)
+            return;
+
         Vector3 direction = appleTarget.position - transform.position;
         direction.y = 0f;
 
         if (direction.magnitude <= eatingDistance)
         {
+            goingToApple = false;
             StartCoroutine(EatApple());
             return;
         }
@@ -91,11 +168,14 @@ public class DeerPatrol : MonoBehaviour
 
     private void MoveDeer(Vector3 direction, float movementSpeed)
     {
-        transform.position += direction * movementSpeed * Time.deltaTime;
+        transform.position +=
+            direction.normalized * movementSpeed * Time.deltaTime;
 
         if (direction.sqrMagnitude > 0.001f)
         {
-            Quaternion targetRotation = Quaternion.LookRotation(direction);
+            Quaternion targetRotation =
+                Quaternion.LookRotation(direction);
+
             transform.rotation = Quaternion.Slerp(
                 transform.rotation,
                 targetRotation,
@@ -110,47 +190,11 @@ public class DeerPatrol : MonoBehaviour
     private IEnumerator EatApple()
     {
         eating = true;
-        goingToApple = false;
         UpdateAnimation(false);
 
-        if (headBone != null)
-        {
-            Quaternion originalRotation = headBone.localRotation;
-            Quaternion loweredRotation =
-                originalRotation * Quaternion.Euler(headDownEuler);
+        Debug.Log(name + " is eating the apple!");
 
-            float t = 0f;
-
-            while (t < 1f)
-            {
-                t += Time.deltaTime * headMovementSpeed;
-                headBone.localRotation = Quaternion.Slerp(
-                    originalRotation,
-                    loweredRotation,
-                    Mathf.Clamp01(t)
-                );
-                yield return null;
-            }
-
-            yield return new WaitForSeconds(eatingDuration);
-
-            t = 0f;
-
-            while (t < 1f)
-            {
-                t += Time.deltaTime * headMovementSpeed;
-                headBone.localRotation = Quaternion.Slerp(
-                    loweredRotation,
-                    originalRotation,
-                    Mathf.Clamp01(t)
-                );
-                yield return null;
-            }
-        }
-        else
-        {
-            yield return new WaitForSeconds(eatingDuration);
-        }
+        yield return new WaitForSeconds(eatingDuration);
 
         if (appleTarget != null)
             Destroy(appleTarget.gameObject);
@@ -160,9 +204,37 @@ public class DeerPatrol : MonoBehaviour
         patrolTarget = pointA;
     }
 
+    // Called by DeerStampedeTrigger
+    public void StartStampede(Vector3 direction, float runSpeed)
+    {
+        if (direction.sqrMagnitude < 0.001f)
+            return;
+
+        StopAllCoroutines();
+
+        stampeding = true;
+        eating = false;
+        goingToApple = false;
+
+        stampedeDirection = direction.normalized;
+        stampedeSpeed = runSpeed;
+
+        Debug.Log(name + " started running!");
+    }
+
+    private void UpdateRunningAnimation()
+    {
+        if (animator == null)
+            return;
+
+        animator.SetFloat("Vert", 1f);
+        animator.SetFloat("State", 1f);
+    }
+
     private void SnapToGround()
     {
-        Vector3 rayOrigin = transform.position + Vector3.up * raycastHeight;
+        Vector3 rayOrigin =
+            transform.position + Vector3.up * raycastHeight;
 
         if (Physics.Raycast(
             rayOrigin,
@@ -187,5 +259,7 @@ public class DeerPatrol : MonoBehaviour
         animator.SetFloat("State", 0f);
     }
 }
+
+
 
 
