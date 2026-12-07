@@ -1,10 +1,6 @@
 
-
-
-
 using System.Collections;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
@@ -13,10 +9,6 @@ public class FallingApple : MonoBehaviour
     [Header("Apple Settings")]
     public float fallDelay = 3f;
     public string groundTag = "Ground";
-
-    [Header("Keyboard Testing")]
-    public float throwForce = 7f;
-    public float upwardForce = 2f;
 
     private Rigidbody rb;
     private XRGrabInteractable grabInteractable;
@@ -52,22 +44,13 @@ public class FallingApple : MonoBehaviour
         StartCoroutine(DropApple());
     }
 
-    private void Update()
-    {
-        // Press K to throw the apple for testing.
-        if (Keyboard.current != null &&
-            Keyboard.current.kKey.wasPressedThisFrame)
-        {
-            ThrowApple();
-        }
-    }
-
     private IEnumerator DropApple()
     {
         yield return new WaitForSeconds(fallDelay);
 
         rb.isKinematic = false;
         rb.useGravity = true;
+        rb.constraints = RigidbodyConstraints.None;
     }
 
     private void OnCollisionEnter(Collision collision)
@@ -82,8 +65,8 @@ public class FallingApple : MonoBehaviour
             rb.linearVelocity = Vector3.zero;
             rb.angularVelocity = Vector3.zero;
 
-            rb.isKinematic = true;
-            rb.useGravity = false;
+            // Keep physics active, but stop the apple moving.
+            rb.constraints = RigidbodyConstraints.FreezeAll;
 
             Debug.Log("Apple landed and is waiting to be picked up!");
         }
@@ -91,40 +74,20 @@ public class FallingApple : MonoBehaviour
 
     private void OnGrabbed(SelectEnterEventArgs args)
     {
-        landed = false;
-
-        rb.isKinematic = false;
-        rb.useGravity = true;
-
-        Debug.Log("Apple picked up!");
+        StartCoroutine(EnableApplePhysics());
     }
 
-    private void ThrowApple()
+    private IEnumerator EnableApplePhysics()
     {
-        if (rb == null)
-            return;
-
-        Transform cameraTransform = Camera.main != null
-            ? Camera.main.transform
-            : transform;
-
-        Vector3 direction = cameraTransform.forward;
+        // Wait until XR Interaction Toolkit has processed the grab.
+        yield return null;
 
         landed = false;
-
         rb.isKinematic = false;
         rb.useGravity = true;
+        rb.constraints = RigidbodyConstraints.None;
 
-        rb.linearVelocity = Vector3.zero;
-        rb.angularVelocity = Vector3.zero;
-
-        Vector3 force =
-            direction * throwForce +
-            Vector3.up * upwardForce;
-
-        rb.AddForce(force, ForceMode.Impulse);
-
-        Debug.Log("Apple thrown using keyboard!");
+        Debug.Log("Apple picked up - physics enabled!");
     }
 }
 
