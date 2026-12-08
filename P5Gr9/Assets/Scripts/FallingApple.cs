@@ -10,9 +10,9 @@ public class FallingApple : MonoBehaviour
     public float fallDelay = 3f;
     public string groundTag = "Ground";
 
-    private Rigidbody rb;
+    [SerializeField]private Rigidbody rb;
     private XRGrabInteractable grabInteractable;
-    private bool landed;
+    [SerializeField] private bool landed;
 
     private void Awake()
     {
