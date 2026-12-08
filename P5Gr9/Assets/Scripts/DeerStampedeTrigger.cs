@@ -1,10 +1,10 @@
 
+
 using UnityEngine;
 
 public class DeerStampedeTrigger : MonoBehaviour
 {
     [Header("Stampede Settings")]
-    public Transform runDirection;
     public float runSpeed = 5f;
 
     private bool triggered = false;
@@ -20,22 +20,22 @@ public class DeerStampedeTrigger : MonoBehaviour
 
         triggered = true;
 
-        Vector3 direction = runDirection != null
-            ? runDirection.forward
-            : transform.forward;
-
-        direction.y = 0f;
-        direction.Normalize();
-
         DeerPatrol[] allDeer =
-            FindObjectsOfType<DeerPatrol>();
+            FindObjectsByType<DeerPatrol>(
+                FindObjectsSortMode.None
+            );
 
         foreach (DeerPatrol deer in allDeer)
         {
-            deer.StartStampede(direction, runSpeed);
+            // Every deer uses its own forward direction.
+            deer.StartStampede(
+                deer.transform.forward,
+                runSpeed
+            );
         }
 
-        Debug.Log("All deer started the stampede!");
+        Debug.Log("All deer started running!");
     }
 }
+
 

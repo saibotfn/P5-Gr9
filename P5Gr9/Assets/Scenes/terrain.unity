@@ -180,13 +180,17 @@ MonoBehaviour:
   headMovementSpeed: 3
   stampedeSpeed: 5
   startStampedeOnStart: 1
-  testRunDirection: {x: 0, y: 0, z: 1}
   groundLayers:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 64
   groundOffset: 0
   raycastHeight: 5
-  animator: {fileID: 0}
+  animator: {fileID: 57478949}
+--- !u!95 &57478949 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 7922649801668778610, guid: 4ecab060b0afb5d4db61f7f1311b9e24, type: 3}
+  m_PrefabInstance: {fileID: 173111106}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &69894294
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -381,13 +385,17 @@ MonoBehaviour:
   headMovementSpeed: 3
   stampedeSpeed: 5
   startStampedeOnStart: 1
-  testRunDirection: {x: 0, y: 0, z: 1}
   groundLayers:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 64
   groundOffset: 0
   raycastHeight: 5
-  animator: {fileID: 0}
+  animator: {fileID: 145375598}
+--- !u!95 &145375598 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 7922649801668778610, guid: 4ecab060b0afb5d4db61f7f1311b9e24, type: 3}
+  m_PrefabInstance: {fileID: 2050269986}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &150516264
 GameObject:
   m_ObjectHideFlags: 0
@@ -574,7 +582,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7922649801668778606, guid: 4ecab060b0afb5d4db61f7f1311b9e24, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 491.34
+      value: 494.97
       objectReference: {fileID: 0}
     - target: {fileID: 7922649801668778606, guid: 4ecab060b0afb5d4db61f7f1311b9e24, type: 3}
       propertyPath: m_LocalPosition.y
@@ -781,7 +789,6 @@ MonoBehaviour:
   headMovementSpeed: 3
   stampedeSpeed: 5
   startStampedeOnStart: 1
-  testRunDirection: {x: 0, y: 0, z: 1}
   groundLayers:
     serializedVersion: 2
     m_Bits: 64
@@ -839,13 +846,17 @@ MonoBehaviour:
   headMovementSpeed: 3
   stampedeSpeed: 5
   startStampedeOnStart: 1
-  testRunDirection: {x: 0, y: 0, z: 1}
   groundLayers:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 64
   groundOffset: 0
   raycastHeight: 5
-  animator: {fileID: 0}
+  animator: {fileID: 241156269}
+--- !u!95 &241156269 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 7922649801668778610, guid: 4ecab060b0afb5d4db61f7f1311b9e24, type: 3}
+  m_PrefabInstance: {fileID: 917066012}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &251264688 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 7402009758359158996, guid: 4ecab060b0afb5d4db61f7f1311b9e24, type: 3}
@@ -875,13 +886,17 @@ MonoBehaviour:
   headMovementSpeed: 3
   stampedeSpeed: 5
   startStampedeOnStart: 1
-  testRunDirection: {x: 0, y: 0, z: 1}
   groundLayers:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 64
   groundOffset: 0
   raycastHeight: 5
-  animator: {fileID: 0}
+  animator: {fileID: 251264692}
+--- !u!95 &251264692 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 7922649801668778610, guid: 4ecab060b0afb5d4db61f7f1311b9e24, type: 3}
+  m_PrefabInstance: {fileID: 866563200}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &346661988
 GameObject:
   m_ObjectHideFlags: 0
@@ -1562,7 +1577,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7922649801668778606, guid: 4ecab060b0afb5d4db61f7f1311b9e24, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 481.22
+      value: 479.05
       objectReference: {fileID: 0}
     - target: {fileID: 7922649801668778606, guid: 4ecab060b0afb5d4db61f7f1311b9e24, type: 3}
       propertyPath: m_LocalPosition.y
@@ -1638,7 +1653,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7922649801668778606, guid: 4ecab060b0afb5d4db61f7f1311b9e24, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 478.91
+      value: 476.74
       objectReference: {fileID: 0}
     - target: {fileID: 7922649801668778606, guid: 4ecab060b0afb5d4db61f7f1311b9e24, type: 3}
       propertyPath: m_LocalPosition.y
@@ -1880,7 +1895,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7922649801668778606, guid: 4ecab060b0afb5d4db61f7f1311b9e24, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 480.11777
+      value: 477.94775
       objectReference: {fileID: 0}
     - target: {fileID: 7922649801668778606, guid: 4ecab060b0afb5d4db61f7f1311b9e24, type: 3}
       propertyPath: m_LocalPosition.y
@@ -2097,13 +2112,17 @@ MonoBehaviour:
   headMovementSpeed: 3
   stampedeSpeed: 5
   startStampedeOnStart: 1
-  testRunDirection: {x: 0, y: 0, z: 1}
   groundLayers:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 64
   groundOffset: 0
   raycastHeight: 5
-  animator: {fileID: 0}
+  animator: {fileID: 1153901138}
+--- !u!95 &1153901138 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 7922649801668778610, guid: 4ecab060b0afb5d4db61f7f1311b9e24, type: 3}
+  m_PrefabInstance: {fileID: 2091911808}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1170665554
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2321,7 +2340,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e7aa12655d11fb244b559527f904e579, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DeerStampedeTrigger
-  runDirection: {fileID: 346661989}
   runSpeed: 5
 --- !u!65 &1264264096
 BoxCollider:
@@ -2389,7 +2407,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7922649801668778606, guid: 4ecab060b0afb5d4db61f7f1311b9e24, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 465.46
+      value: 463.29
       objectReference: {fileID: 0}
     - target: {fileID: 7922649801668778606, guid: 4ecab060b0afb5d4db61f7f1311b9e24, type: 3}
       propertyPath: m_LocalPosition.y
@@ -2826,13 +2844,17 @@ MonoBehaviour:
   headMovementSpeed: 3
   stampedeSpeed: 5
   startStampedeOnStart: 1
-  testRunDirection: {x: 0, y: 0, z: 1}
   groundLayers:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 64
   groundOffset: 0
   raycastHeight: 5
-  animator: {fileID: 0}
+  animator: {fileID: 1423487586}
+--- !u!95 &1423487586 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 7922649801668778610, guid: 4ecab060b0afb5d4db61f7f1311b9e24, type: 3}
+  m_PrefabInstance: {fileID: 1353944148}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1447664556
 GameObject:
   m_ObjectHideFlags: 0
@@ -3383,13 +3405,17 @@ MonoBehaviour:
   headMovementSpeed: 3
   stampedeSpeed: 5
   startStampedeOnStart: 1
-  testRunDirection: {x: 0, y: 0, z: 1}
   groundLayers:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 64
   groundOffset: 0
   raycastHeight: 5
-  animator: {fileID: 0}
+  animator: {fileID: 1760835168}
+--- !u!95 &1760835168 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 7922649801668778610, guid: 4ecab060b0afb5d4db61f7f1311b9e24, type: 3}
+  m_PrefabInstance: {fileID: 898135011}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1864547123
 GameObject:
   m_ObjectHideFlags: 0
@@ -3949,13 +3975,17 @@ MonoBehaviour:
   headMovementSpeed: 3
   stampedeSpeed: 5
   startStampedeOnStart: 1
-  testRunDirection: {x: 0, y: 0, z: 1}
   groundLayers:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 64
   groundOffset: 0
   raycastHeight: 5
-  animator: {fileID: 0}
+  animator: {fileID: 1999447405}
+--- !u!95 &1999447405 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 7922649801668778610, guid: 4ecab060b0afb5d4db61f7f1311b9e24, type: 3}
+  m_PrefabInstance: {fileID: 935582700}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &2050269986
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -4062,7 +4092,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7922649801668778606, guid: 4ecab060b0afb5d4db61f7f1311b9e24, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 475.44
+      value: 472.18
       objectReference: {fileID: 0}
     - target: {fileID: 7922649801668778606, guid: 4ecab060b0afb5d4db61f7f1311b9e24, type: 3}
       propertyPath: m_LocalPosition.y
