@@ -1,4 +1,3 @@
-
 using System.Collections;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
@@ -10,7 +9,7 @@ public class FallingApple : MonoBehaviour
     public float fallDelay = 3f;
     public string groundTag = "Ground";
 
-    [SerializeField]private Rigidbody rb;
+    [SerializeField] private Rigidbody rb;
     private XRGrabInteractable grabInteractable;
     [SerializeField] private bool landed;
 
