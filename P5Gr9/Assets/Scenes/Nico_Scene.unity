@@ -5910,9 +5910,9 @@ GameObject:
   - component: {fileID: 454629772}
   - component: {fileID: 454629771}
   - component: {fileID: 454629770}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Terrain
-  m_TagString: Untagged
+  m_TagString: Ground
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 2147483647
@@ -6211,13 +6211,19 @@ MonoBehaviour:
   minDelay: 8
   maxDelay: 20
   doubleCallChance: 0.35
+  panicMinDelay: 1
+  panicMaxDelay: 3
+  panicDoubleCallChance: 0.8
   minPauseBetweenCalls: 0.2
   maxPauseBetweenCalls: 0.8
   minPitch: 0.95
   maxPitch: 1.08
   fadeOutDuration: 0.3
+  disappearanceFadeDuration: 3
   voiceParticles: {fileID: 661309971}
   particlesPerCall: 15
+  panicParticlesPerCall: 25
+  particlesOnFinalCall: 0
 --- !u!82 &573401906
 AudioSource:
   m_ObjectHideFlags: 0
@@ -12484,6 +12490,7 @@ MonoBehaviour:
     m_Signals:
     - {fileID: 11400000, guid: 057444490585f4fe5b64988db0cf271c, type: 2}
     - {fileID: 11400000, guid: 4c2c497b1b29743f0b646302111d99ea, type: 2}
+    - {fileID: 11400000, guid: 7547ba11839f24478bb57bf06d18cb3e, type: 2}
     m_Events:
     - m_PersistentCalls:
         m_Calls:
@@ -12504,6 +12511,20 @@ MonoBehaviour:
         - m_Target: {fileID: 52789906}
           m_TargetAssemblyTypeName: NatureStormController, Assembly-CSharp
           m_MethodName: StopNatureForStorm
+          m_Mode: 1
+          m_Arguments:
+            m_ObjectArgument: {fileID: 0}
+            m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+            m_IntArgument: 0
+            m_FloatArgument: 0
+            m_StringArgument: 
+            m_BoolArgument: 0
+          m_CallState: 2
+    - m_PersistentCalls:
+        m_Calls:
+        - m_Target: {fileID: 573401905}
+          m_TargetAssemblyTypeName: LightSpiritVoice, Assembly-CSharp
+          m_MethodName: BeginPanic
           m_Mode: 1
           m_Arguments:
             m_ObjectArgument: {fileID: 0}
