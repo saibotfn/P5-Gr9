@@ -119,6 +119,53 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
+--- !u!1 &52789905
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 52789907}
+  - component: {fileID: 52789906}
+  m_Layer: 0
+  m_Name: NatureStormController
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &52789906
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 52789905}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 67e01843c67a54856939b620f0d9834a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NatureStormController
+  natureSounds:
+  - {fileID: 772986482}
+  fadeOutDuration: 4
+--- !u!4 &52789907
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 52789905}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 469.33505, y: 455.5576, z: 2421.8723}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &62119935 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 2824ec41f2a6f8b4bb49f705ffab4a3c, type: 3}
@@ -5970,7 +6017,7 @@ Transform:
   m_GameObject: {fileID: 476223698}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 512.1, y: 515.2, z: 2159.2}
+  m_LocalPosition: {x: 512.1, y: 500.8, z: 2034.6}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -6168,6 +6215,7 @@ MonoBehaviour:
   maxPauseBetweenCalls: 0.8
   minPitch: 0.95
   maxPitch: 1.08
+  fadeOutDuration: 0.3
   voiceParticles: {fileID: 661309971}
   particlesPerCall: 15
 --- !u!82 &573401906
@@ -6183,7 +6231,7 @@ AudioSource:
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 0}
   m_PlayOnAwake: 0
-  m_Volume: 0.604
+  m_Volume: 0.702
   m_Pitch: 1
   Loop: 0
   Mute: 0
@@ -6328,7 +6376,7 @@ Transform:
   m_GameObject: {fileID: 593207021}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 525.4, y: 413.1, z: 2570.3}
+  m_LocalPosition: {x: 495.9, y: 499.4, z: 2570.3}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -11708,22 +11756,42 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StormManager
   sunLight: {fileID: 1736391643}
-  windAudio: {fileID: 1155296804}
-  thunderAudio: {fileID: 285518332}
   windController: {fileID: 0}
+  stormClouds: {fileID: 1521145662}
+  stormStart: {fileID: 476223699}
+  stormEnd: {fileID: 593207022}
+  hideCloudsUntilStorm: 1
+  cloudTravelDuration: 45
+  smoothCloudMovement: 1
+  creature: {fileID: 0}
+  thunderAudio: {fileID: 285518332}
+  transitionDuration: 12
+  fogStartDelay: 10
+  fogTransitionDuration: 45
   stormLightMultiplier: 0.1
+  stormSunColor: {r: 0.7, g: 0.76, b: 0.88, a: 1}
+  stormAmbientMultiplier: 0.4
+  stormSkyMultiplier: 0.35
+  stormCloudBrightness: 0.45
   stormFogColor: {r: 0.2, g: 0.25, b: 0.32, a: 1}
-  stormFogDensity: 0.006
-  transitionDuration: 8
-  stormWindVolume: 0.6
-  thunderClips:
+  stormFogDensity: 0.18
+  stormWindStrength: 1
+  stormGustAmount: 0.6
+  closeThunderClips:
   - {fileID: 8300000, guid: 39f4eeb0d35564820a7b7701eac031af, type: 3}
   - {fileID: 8300000, guid: 98543014942af4048b9bc2ce4352c755, type: 3}
   - {fileID: 8300000, guid: 385cdc82ba4114ee0aa6f7c12d680f98, type: 3}
+  distantRumbleClips: []
+  thunderVolume: 1
+  firstRumbleDelay: 2
+  minimumThunderInterval: 6
+  maximumThunderInterval: 12
+  thunderSweepDegrees: 90
   enableLightningFlashes: 1
-  minimumLightningInterval: 8
-  maximumLightningInterval: 16
-  lightningFlashStrength: 0.35
+  lightningColor: {r: 0.85, g: 0.9, b: 1, a: 1}
+  lightningBrightness: 1.2
+  bigLightningTime: 14
+  creatureEscapeTime: 18
   enableKeyboardTesting: 1
 --- !u!4 &925556089
 Transform:
@@ -12415,12 +12483,27 @@ MonoBehaviour:
   m_Events:
     m_Signals:
     - {fileID: 11400000, guid: 057444490585f4fe5b64988db0cf271c, type: 2}
+    - {fileID: 11400000, guid: 4c2c497b1b29743f0b646302111d99ea, type: 2}
     m_Events:
     - m_PersistentCalls:
         m_Calls:
         - m_Target: {fileID: 219488816}
           m_TargetAssemblyTypeName: DeerJourneyPause, Assembly-CSharp
           m_MethodName: PauseJourney
+          m_Mode: 1
+          m_Arguments:
+            m_ObjectArgument: {fileID: 0}
+            m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+            m_IntArgument: 0
+            m_FloatArgument: 0
+            m_StringArgument: 
+            m_BoolArgument: 0
+          m_CallState: 2
+    - m_PersistentCalls:
+        m_Calls:
+        - m_Target: {fileID: 52789906}
+          m_TargetAssemblyTypeName: NatureStormController, Assembly-CSharp
+          m_MethodName: StopNatureForStorm
           m_Mode: 1
           m_Arguments:
             m_ObjectArgument: {fileID: 0}
@@ -18673,6 +18756,76 @@ MonoBehaviour:
   groundOffset: 0
   raycastHeight: 5
   animator: {fileID: 0}
+--- !u!1 &1749591964
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1749591967}
+  - component: {fileID: 1749591966}
+  - component: {fileID: 1749591965}
+  m_Layer: 0
+  m_Name: StormZone_Begin
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1749591965
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1749591964}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f95af16f773051341bbbc4bc598d9aea, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::StormTrigger
+  action: 0
+  stormManager: {fileID: 0}
+  player: {fileID: 0}
+  onlyOnce: 1
+--- !u!65 &1749591966
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1749591964}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 1, z: 1}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!4 &1749591967
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1749591964}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 473.905, y: 462.97, z: 2428.466}
+  m_LocalScale: {x: 3, y: 3, z: 3}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1807520816
 GameObject:
   m_ObjectHideFlags: 0
@@ -19240,3 +19393,5 @@ SceneRoots:
   - {fileID: 219488817}
   - {fileID: 526781153}
   - {fileID: 772986484}
+  - {fileID: 1749591967}
+  - {fileID: 52789907}

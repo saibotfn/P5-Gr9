@@ -25,6 +25,23 @@ public class StormManager : MonoBehaviour
     [Tooltip("The parent of the cloud particle systems (StormClouds). They get darker with the storm and light up with lightning.")]
     public Transform stormClouds;
 
+    [Header("Storm Cloud Movement")]
+    [Tooltip("Storm_Start: where the cloud formation begins, ideally outside the player's view.")]
+    public Transform stormStart;
+
+    [Tooltip("Storm_End: where the cloud formation should arrive, over/around the island.")]
+    public Transform stormEnd;
+
+    [Tooltip("Hide StormClouds until BeginStorm is called.")]
+    public bool hideCloudsUntilStorm = true;
+
+    [Min(0.1f)]
+    [Tooltip("Seconds for the whole cloud formation to move from Storm_Start to Storm_End.")]
+    public float cloudTravelDuration = 18f;
+
+    [Tooltip("Slowly accelerates and decelerates the clouds rather than moving at a constant speed.")]
+    public bool smoothCloudMovement = true;
+
     [Tooltip("The glowing creature. It speeds up when the storm starts and flies into the clouds later.")]
     public Aben creature;
 
@@ -33,6 +50,10 @@ public class StormManager : MonoBehaviour
 
     [Header("Storm Atmosphere")]
     [Min(0.1f)] public float transitionDuration = 8f;
+
+    [Header("Fog Timing (Independent From Lighting)")]
+    [Min(0f)] public float fogStartDelay = 10f;
+    [Min(0.1f)] public float fogTransitionDuration = 45f;
     [Range(0f, 1f)] public float stormLightMultiplier = 0.35f;
     public Color stormSunColor = new Color(0.70f, 0.76f, 0.88f);
     [Range(0f, 1f)] public float stormAmbientMultiplier = 0.4f;
@@ -90,12 +111,15 @@ public class StormManager : MonoBehaviour
     bool sceneChanged;    // true while we've changed the lighting, fog etc.
     float stormLevel;     // 0 = clear, 1 = full storm
     float stormTarget;
+    float fogLevel;
+    float fogDelayElapsed;
     float flashAmount;    // current lightning brightness, 0..1
     bool bigStrikeDone;
 
     Coroutine thunderRoutine;
     Coroutine storyRoutine;
     Coroutine flashRoutine;
+    Coroutine cloudMovementRoutine;
 
     // The scene as it was before the storm
     float origSunIntensity;
@@ -135,6 +159,14 @@ public class StormManager : MonoBehaviour
         CreateThunderVoices();
     }
 
+    void Start()
+    {
+        // StormClouds is inactive before the storm, so players cannot see it early.
+        // Keep the StormManager itself active.
+        if (hideCloudsUntilStorm && stormClouds != null)
+            stormClouds.gameObject.SetActive(false);
+    }
+
     void Update()
     {
         HandleKeyboard();
@@ -142,11 +174,25 @@ public class StormManager : MonoBehaviour
         if (!sceneChanged)
             return;
 
-        stormLevel = Mathf.MoveTowards(stormLevel, stormTarget, Time.deltaTime / transitionDuration);
-        ApplyAtmosphere(Mathf.SmoothStep(0f, 1f, stormLevel), flashAmount);
+        stormLevel = Mathf.MoveTowards(stormLevel, stormTarget, Time.deltaTime / Mathf.Max(0.1f, transitionDuration));
+
+        // Fog has independent timing, allowing the world to darken before visibility drops.
+        if (stormActive)
+        {
+            fogDelayElapsed += Time.deltaTime;
+            if (fogDelayElapsed >= fogStartDelay)
+                fogLevel = Mathf.MoveTowards(fogLevel, 1f, Time.deltaTime / Mathf.Max(0.1f, fogTransitionDuration));
+        }
+        else
+        {
+            fogLevel = Mathf.MoveTowards(fogLevel, 0f, Time.deltaTime / Mathf.Max(0.1f, fogTransitionDuration));
+        }
+
+        ApplyAtmosphere(Mathf.SmoothStep(0f, 1f, stormLevel),
+                        Mathf.SmoothStep(0f, 1f, fogLevel), flashAmount);
 
         // The storm has fully cleared again
-        if (!stormActive && stormLevel <= 0f && flashAmount <= 0f)
+        if (!stormActive && stormLevel <= 0f && fogLevel <= 0f && flashAmount <= 0f)
         {
             RestoreScene();
             Debug.Log("Storm ended!");
@@ -184,9 +230,14 @@ public class StormManager : MonoBehaviour
         sceneChanged = true;
         stormActive = true;
         stormTarget = 1f;
+        fogDelayElapsed = 0f;
         bigStrikeDone = false;
 
         RenderSettings.fog = true;
+
+        // The cloud parent is still available while inactive: SaveOriginals() above
+        // has already found and cached the child particle materials.
+        StartCloudJourney();
 
         StopRoutine(ref thunderRoutine);
         StopRoutine(ref storyRoutine);
@@ -210,8 +261,11 @@ public class StormManager : MonoBehaviour
         StopRoutine(ref thunderRoutine);
         StopRoutine(ref storyRoutine);
         StopRoutine(ref flashRoutine);
+        StopRoutine(ref cloudMovementRoutine);
         flashAmount = 0f;
 
+        // Cloud formation remains visible while the atmosphere transitions back.
+        // RestoreScene() hides it once the clear-weather transition is complete.
         Debug.Log("Storm ending!");
     }
 
@@ -228,6 +282,68 @@ public class StormManager : MonoBehaviour
     {
         if (creature != null)
             creature.FlyIntoClouds();
+    }
+
+    // =====================================
+    // STORM CLOUD MOVEMENT
+    // =====================================
+
+    void StartCloudJourney()
+    {
+        if (stormClouds == null)
+        {
+            Debug.LogWarning("StormManager: assign StormClouds in Scene References.");
+            return;
+        }
+
+        StopRoutine(ref cloudMovementRoutine);
+
+        // Assigning the start and end transforms makes the storm cloud wall move
+        // towards the island instead of remaining static in the distance.
+        if (stormStart != null)
+            stormClouds.position = stormStart.position;
+
+        stormClouds.gameObject.SetActive(true);
+
+        // Make sure particle systems start emitting when the parent is enabled.
+        // Local simulation space is recommended on each cloud Particle System.
+        foreach (ParticleSystem ps in stormClouds.GetComponentsInChildren<ParticleSystem>(true))
+        {
+            if (ps.gameObject.activeInHierarchy && !ps.isPlaying)
+                ps.Play();
+        }
+
+        if (stormStart == null || stormEnd == null)
+        {
+            Debug.LogWarning(
+                "StormManager: Storm_Start / Storm_End references are missing. " +
+                "Clouds are visible but will not move.");
+            return;
+        }
+
+        cloudMovementRoutine = StartCoroutine(MoveClouds(stormStart.position, stormEnd.position));
+    }
+
+    IEnumerator MoveClouds(Vector3 from, Vector3 to)
+    {
+        float elapsed = 0f;
+        float duration = Mathf.Max(0.1f, cloudTravelDuration);
+
+        while (elapsed < duration && stormActive && stormClouds != null)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            if (smoothCloudMovement)
+                t = Mathf.SmoothStep(0f, 1f, t);
+
+            stormClouds.position = Vector3.LerpUnclamped(from, to, t);
+            yield return null;
+        }
+
+        if (stormActive && stormClouds != null)
+            stormClouds.position = to;
+
+        cloudMovementRoutine = null;
     }
 
     // =====================================
@@ -349,8 +465,8 @@ public class StormManager : MonoBehaviour
         }
     }
 
-    // storm: 0 = clear, 1 = full storm. flash: 0 = none, 1 = full lightning flash.
-    void ApplyAtmosphere(float storm, float flash)
+    // storm controls lighting/wind/cloud brightness; fog controls fog independently.
+    void ApplyAtmosphere(float storm, float fog, float flash)
     {
         float lightningBoost = flash * lightningBrightness;
 
@@ -369,9 +485,9 @@ public class StormManager : MonoBehaviour
             skyboxCopy.SetFloat(ExposureId, origSkyExposure * sky);
         }
 
-        Color fogColor = Color.Lerp(origFogColor, stormFogColor, storm);
+        Color fogColor = Color.Lerp(origFogColor, stormFogColor, fog);
         RenderSettings.fogColor = Color.Lerp(fogColor, lightningColor, flash * 0.5f);
-        RenderSettings.fogDensity = Mathf.Lerp(fogStartDensity, stormFogDensity, storm);
+        RenderSettings.fogDensity = Mathf.Lerp(fogStartDensity, stormFogDensity, fog);
 
         float cloudLight = Mathf.Lerp(1f, stormCloudBrightness, storm) + lightningBoost;
         foreach (CloudMaterial cloud in clouds)
@@ -396,6 +512,8 @@ public class StormManager : MonoBehaviour
         sceneChanged = false;
         stormLevel = 0f;
         stormTarget = 0f;
+        fogLevel = 0f;
+        fogDelayElapsed = 0f;
         flashAmount = 0f;
 
         if (sunLight != null)
@@ -424,6 +542,11 @@ public class StormManager : MonoBehaviour
             Destroy(cloud.copy);
         }
         clouds.Clear();
+
+        // Once clear weather has returned, the next journey starts with no
+        // visible cloud formation on the edge of the island.
+        if (hideCloudsUntilStorm && stormClouds != null)
+            stormClouds.gameObject.SetActive(false);
 
         if (windController != null)
         {
@@ -675,6 +798,7 @@ public class StormManager : MonoBehaviour
         thunderRoutine = null;
         storyRoutine = null;
         flashRoutine = null;
+        cloudMovementRoutine = null;
         stormActive = false;
 
         if (thunderVoices != null)

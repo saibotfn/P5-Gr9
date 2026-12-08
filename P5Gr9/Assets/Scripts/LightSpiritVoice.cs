@@ -23,11 +23,16 @@ public class LightSpiritVoice : MonoBehaviour
     public float minPitch = 0.95f;
     public float maxPitch = 1.08f;
 
+    [Header("Fade Out")]
+    [Min(0f)]
+    public float fadeOutDuration = 0.6f;
+
     [Header("Voice Particles")]
     public ParticleSystem voiceParticles;
     public int particlesPerCall = 15;
 
     private AudioSource audioSource;
+    private float originalVolume;
 
     private void Awake()
     {
@@ -37,6 +42,8 @@ public class LightSpiritVoice : MonoBehaviour
         audioSource.loop = false;
         audioSource.spatialBlend = 1f;
         audioSource.dopplerLevel = 0f;
+
+        originalVolume = audioSource.volume;
     }
 
     private void Start()
@@ -48,7 +55,6 @@ public class LightSpiritVoice : MonoBehaviour
     {
         while (true)
         {
-            // Wait before the next call.
             yield return new WaitForSeconds(
                 Random.Range(minDelay, maxDelay)
             );
@@ -56,11 +62,9 @@ public class LightSpiritVoice : MonoBehaviour
             if (voiceClips == null || voiceClips.Length == 0)
                 continue;
 
-            // Play a random voice clip.
             int firstIndex = Random.Range(0, voiceClips.Length);
             yield return PlayVoice(firstIndex);
 
-            // Sometimes play a second voice clip.
             if (Random.value < doubleCallChance)
             {
                 yield return new WaitForSeconds(
@@ -72,7 +76,6 @@ public class LightSpiritVoice : MonoBehaviour
 
                 int secondIndex = Random.Range(0, voiceClips.Length);
 
-                // Avoid repeating the same clip if possible.
                 if (voiceClips.Length > 1)
                 {
                     while (secondIndex == firstIndex)
@@ -96,16 +99,18 @@ public class LightSpiritVoice : MonoBehaviour
         if (clip == null)
             yield break;
 
-        // Randomize the pitch slightly.
-        float pitch = Random.Range(minPitch, maxPitch);
+        float pitch = Mathf.Max(
+            0.01f,
+            Random.Range(minPitch, maxPitch)
+        );
 
         audioSource.pitch = pitch;
         audioSource.clip = clip;
+        audioSource.volume = originalVolume;
 
-        // Play the voice.
         audioSource.Play();
 
-        // Emit particles at the same moment.
+        // Emit particles when the call begins.
         if (voiceParticles != null)
         {
             voiceParticles.Emit(
@@ -113,9 +118,55 @@ public class LightSpiritVoice : MonoBehaviour
             );
         }
 
-        // Wait until the voice clip finishes.
-        yield return new WaitForSeconds(
-            clip.length / Mathf.Max(0.01f, pitch)
+        // Calculate actual playback duration.
+        float totalDuration = clip.length / pitch;
+
+        // Fade cannot be longer than the clip.
+        float fadeDuration = Mathf.Clamp(
+            fadeOutDuration, 0f, totalDuration
         );
+
+        float normalDuration = totalDuration - fadeDuration;
+
+        // Play normally until fade-out starts.
+        if (normalDuration > 0f)
+        {
+            yield return new WaitForSeconds(normalDuration);
+        }
+
+        // Gradually lower the volume.
+        if (fadeDuration > 0f)
+        {
+            float elapsed = 0f;
+
+            while (elapsed < fadeDuration)
+            {
+                elapsed += Time.deltaTime;
+
+                float t = Mathf.Clamp01(
+                    elapsed / fadeDuration
+                );
+
+                audioSource.volume = Mathf.Lerp(
+                    originalVolume, 0f, t
+                );
+
+                yield return null;
+            }
+        }
+
+        audioSource.Stop();
+
+        // Reset volume for the next call.
+        audioSource.volume = originalVolume;
+    }
+
+    private void OnDisable()
+    {
+        if (audioSource != null)
+        {
+            audioSource.Stop();
+            audioSource.volume = originalVolume;
+        }
     }
 }
