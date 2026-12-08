@@ -5484,7 +5484,7 @@ AudioSource:
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 0}
-  m_PlayOnAwake: 1
+  m_PlayOnAwake: 0
   m_Volume: 1
   m_Pitch: 1
   Loop: 0
@@ -5583,6 +5583,37 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 925556089}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &351204382
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 351204383}
+  m_Layer: 0
+  m_Name: CloudTarget
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &351204383
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 351204382}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1521145662}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &364451392
 PrefabInstance:
@@ -5889,6 +5920,32 @@ MonoBehaviour:
   lightBaseIntensity: 1.2
   lightFlickerAmount: 0.2
   lightFlickerSpeed: 2.5
+--- !u!114 &573401905
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 573401902}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47cfcca0e4372d448af469fdaae86327, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Aben
+  chair: {fileID: 459641481}
+  cloudTarget: {fileID: 351204383}
+  disableWhenStormStarts: []
+  leadDistance: 12
+  height: 2
+  speedUpTime: 4
+  dartWidth: 3
+  dartHeight: 1.5
+  calmDartSpeed: 0.25
+  panicDartSpeed: 1.2
+  panicAnimationSpeed: 2
+  escapeDuration: 4
+  faceMovementDirection: 1
+  disappearInClouds: 1
 --- !u!1 &580611143
 GameObject:
   m_ObjectHideFlags: 0
@@ -6063,22 +6120,35 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StormManager
   sunLight: {fileID: 1736391643}
-  windAudio: {fileID: 1155296804}
-  thunderAudio: {fileID: 285518332}
   windController: {fileID: 1339008176}
-  stormLightMultiplier: 0.1
+  stormClouds: {fileID: 1521145662}
+  creature: {fileID: 573401905}
+  thunderAudio: {fileID: 285518332}
+  transitionDuration: 8
+  stormLightMultiplier: 0.3
+  stormSunColor: {r: 0.7, g: 0.76, b: 0.88, a: 1}
+  stormAmbientMultiplier: 0.4
+  stormSkyMultiplier: 0.35
+  stormCloudBrightness: 0.45
   stormFogColor: {r: 0.2, g: 0.25, b: 0.32, a: 1}
   stormFogDensity: 0.006
-  transitionDuration: 8
-  stormWindVolume: 0.6
-  thunderClips:
+  stormWindStrength: 1
+  stormGustAmount: 0.6
+  closeThunderClips:
   - {fileID: 8300000, guid: 39f4eeb0d35564820a7b7701eac031af, type: 3}
   - {fileID: 8300000, guid: 98543014942af4048b9bc2ce4352c755, type: 3}
   - {fileID: 8300000, guid: 385cdc82ba4114ee0aa6f7c12d680f98, type: 3}
+  distantRumbleClips: []
+  thunderVolume: 1
+  firstRumbleDelay: 2
+  minimumThunderInterval: 6
+  maximumThunderInterval: 12
+  thunderSweepDegrees: 90
   enableLightningFlashes: 1
-  minimumLightningInterval: 8
-  maximumLightningInterval: 16
-  lightningFlashStrength: 0.35
+  lightningColor: {r: 0.85, g: 0.9, b: 1, a: 1}
+  lightningBrightness: 1.2
+  bigLightningTime: 14
+  creatureEscapeTime: 18
   enableKeyboardTesting: 1
 --- !u!4 &925556089
 Transform:
@@ -6093,7 +6163,6 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 1155296805}
   - {fileID: 285518333}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -6481,135 +6550,6 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
---- !u!1 &1155296803
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1155296805}
-  - component: {fileID: 1155296804}
-  m_Layer: 0
-  m_Name: WindAudio
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!82 &1155296804
-AudioSource:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1155296803}
-  m_Enabled: 1
-  serializedVersion: 4
-  OutputAudioMixerGroup: {fileID: 0}
-  m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 0}
-  m_PlayOnAwake: 1
-  m_Volume: 1
-  m_Pitch: 1
-  Loop: 0
-  Mute: 0
-  Spatialize: 0
-  SpatializePostEffects: 0
-  Priority: 128
-  DopplerLevel: 1
-  MinDistance: 1
-  MaxDistance: 500
-  Pan2D: 0
-  rolloffMode: 0
-  BypassEffects: 0
-  BypassListenerEffects: 0
-  BypassReverbZones: 0
-  rolloffCustomCurve:
-    serializedVersion: 2
-    m_Curve:
-    - serializedVersion: 3
-      time: 0
-      value: 1
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    - serializedVersion: 3
-      time: 1
-      value: 0
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    m_PreInfinity: 2
-    m_PostInfinity: 2
-    m_RotationOrder: 4
-  panLevelCustomCurve:
-    serializedVersion: 2
-    m_Curve:
-    - serializedVersion: 3
-      time: 0
-      value: 0
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    m_PreInfinity: 2
-    m_PostInfinity: 2
-    m_RotationOrder: 4
-  spreadCustomCurve:
-    serializedVersion: 2
-    m_Curve:
-    - serializedVersion: 3
-      time: 0
-      value: 0
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    m_PreInfinity: 2
-    m_PostInfinity: 2
-    m_RotationOrder: 4
-  reverbZoneMixCustomCurve:
-    serializedVersion: 2
-    m_Curve:
-    - serializedVersion: 3
-      time: 0
-      value: 1
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    m_PreInfinity: 2
-    m_PostInfinity: 2
-    m_RotationOrder: 4
---- !u!4 &1155296805
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1155296803}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 925556089}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1170665554
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -7209,6 +7149,7 @@ Transform:
   m_Children:
   - {fileID: 479601817}
   - {fileID: 998320815}
+  - {fileID: 351204383}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1608035176
@@ -12177,6 +12118,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: b946f6ad1c0f54383a6aaae6f6f0b422, type: 3}
       insertIndex: -1
       addedObject: {fileID: 573401904}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: b946f6ad1c0f54383a6aaae6f6f0b422, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 573401905}
   m_SourcePrefab: {fileID: 100100000, guid: b946f6ad1c0f54383a6aaae6f6f0b422, type: 3}
 --- !u!1 &1690334721
 GameObject:
