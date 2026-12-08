@@ -34,17 +34,22 @@ public class LightSpiritVoice : MonoBehaviour
     public float fadeOutDuration = 0.6f;
     public float disappearanceFadeDuration = 3f;
 
+    [Header("Final Call")]
+    [Min(1f)]
+    public float finalCallVolumeMultiplier = 1.8f;
+
+    public bool particlesOnFinalCall = false;
+
     [Header("Voice Particles")]
     public ParticleSystem voiceParticles;
     public int particlesPerCall = 15;
     public int panicParticlesPerCall = 25;
-    public bool particlesOnFinalCall = false;
 
     private AudioSource audioSource;
     private float originalVolume;
 
-    private bool isPanicking = false;
-    private bool disappeared = false;
+    private bool isPanicking;
+    private bool disappeared;
 
     private Coroutine voiceRoutine;
     private Coroutine fadeRoutine;
@@ -67,7 +72,6 @@ public class LightSpiritVoice : MonoBehaviour
         voiceRoutine = StartCoroutine(VoiceRoutine());
     }
 
-    // Called by Timeline when the storm gets dangerous.
     public void BeginPanic()
     {
         if (disappeared)
@@ -75,7 +79,6 @@ public class LightSpiritVoice : MonoBehaviour
 
         isPanicking = true;
 
-        // Start using shorter delays immediately.
         if (voiceRoutine != null)
             StopCoroutine(voiceRoutine);
 
@@ -87,7 +90,6 @@ public class LightSpiritVoice : MonoBehaviour
         Debug.Log("LightSpirit begins panicking!");
     }
 
-    // Called by Timeline when LightSpirit disappears.
     public void Disappear()
     {
         if (disappeared)
@@ -96,14 +98,12 @@ public class LightSpiritVoice : MonoBehaviour
         disappeared = true;
         isPanicking = false;
 
-        // Stop scheduling random calls.
         if (voiceRoutine != null)
         {
             StopCoroutine(voiceRoutine);
             voiceRoutine = null;
         }
 
-        // Fade out any call currently playing.
         if (fadeRoutine != null)
             StopCoroutine(fadeRoutine);
 
@@ -114,10 +114,8 @@ public class LightSpiritVoice : MonoBehaviour
         Debug.Log("LightSpirit disappeared.");
     }
 
-    // Called once near the end of the experience.
     public void FinalCall()
     {
-        // Only allow this after the disappearance.
         if (!disappeared)
             return;
 
@@ -134,12 +132,19 @@ public class LightSpiritVoice : MonoBehaviour
             StopCoroutine(finalCallRoutine);
 
         audioSource.Stop();
-        audioSource.volume = originalVolume;
 
         int index = Random.Range(0, voiceClips.Length);
 
+        float finalVolume = Mathf.Clamp01(
+            originalVolume * finalCallVolumeMultiplier
+        );
+
         finalCallRoutine = StartCoroutine(
-            PlayVoice(index, particlesOnFinalCall)
+            PlayVoice(
+                index,
+                particlesOnFinalCall,
+                finalVolume
+            )
         );
 
         Debug.Log("LightSpirit makes its final call!");
@@ -149,8 +154,13 @@ public class LightSpiritVoice : MonoBehaviour
     {
         while (!disappeared)
         {
-            float low = isPanicking ? panicMinDelay : minDelay;
-            float high = isPanicking ? panicMaxDelay : maxDelay;
+            float low = isPanicking
+                ? panicMinDelay
+                : minDelay;
+
+            float high = isPanicking
+                ? panicMaxDelay
+                : maxDelay;
 
             yield return new WaitForSeconds(
                 Random.Range(
@@ -162,9 +172,15 @@ public class LightSpiritVoice : MonoBehaviour
             if (voiceClips == null || voiceClips.Length == 0)
                 continue;
 
-            int firstIndex = Random.Range(0, voiceClips.Length);
+            int firstIndex = Random.Range(
+                0, voiceClips.Length
+            );
 
-            yield return PlayVoice(firstIndex, true);
+            yield return PlayVoice(
+                firstIndex,
+                true,
+                originalVolume
+            );
 
             float chance = isPanicking
                 ? panicDoubleCallChance
@@ -179,7 +195,9 @@ public class LightSpiritVoice : MonoBehaviour
                     )
                 );
 
-                int secondIndex = Random.Range(0, voiceClips.Length);
+                int secondIndex = Random.Range(
+                    0, voiceClips.Length
+                );
 
                 if (voiceClips.Length > 1)
                 {
@@ -191,12 +209,20 @@ public class LightSpiritVoice : MonoBehaviour
                     }
                 }
 
-                yield return PlayVoice(secondIndex, true);
+                yield return PlayVoice(
+                    secondIndex,
+                    true,
+                    originalVolume
+                );
             }
         }
     }
 
-    private IEnumerator PlayVoice(int index, bool emitParticles)
+    private IEnumerator PlayVoice(
+        int index,
+        bool emitParticles,
+        float targetVolume
+    )
     {
         AudioClip clip = voiceClips[index];
 
@@ -210,7 +236,7 @@ public class LightSpiritVoice : MonoBehaviour
 
         audioSource.pitch = pitch;
         audioSource.clip = clip;
-        audioSource.volume = originalVolume;
+        audioSource.volume = targetVolume;
         audioSource.Play();
 
         if (emitParticles && voiceParticles != null)
@@ -219,15 +245,21 @@ public class LightSpiritVoice : MonoBehaviour
                 ? panicParticlesPerCall
                 : particlesPerCall;
 
-            voiceParticles.Emit(Mathf.Max(0, amount));
+            voiceParticles.Emit(
+                Mathf.Max(0, amount)
+            );
         }
 
         float totalDuration = clip.length / pitch;
+
         float fadeDuration = Mathf.Clamp(
-            fadeOutDuration, 0f, totalDuration
+            fadeOutDuration,
+            0f,
+            totalDuration
         );
 
-        float normalDuration = totalDuration - fadeDuration;
+        float normalDuration =
+            totalDuration - fadeDuration;
 
         if (normalDuration > 0f)
             yield return new WaitForSeconds(normalDuration);
@@ -243,7 +275,7 @@ public class LightSpiritVoice : MonoBehaviour
             );
 
             audioSource.volume = Mathf.Lerp(
-                originalVolume, 0f, t
+                targetVolume, 0f, t
             );
 
             yield return null;
