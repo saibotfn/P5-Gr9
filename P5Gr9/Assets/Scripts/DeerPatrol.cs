@@ -1,6 +1,7 @@
 
 
 
+
 using System.Collections;
 using UnityEngine;
 
@@ -25,7 +26,6 @@ public class DeerPatrol : MonoBehaviour
     [Header("Stampede")]
     public float stampedeSpeed = 5f;
     public bool startStampedeOnStart = true;
-    public Vector3 testRunDirection = new Vector3(0f, 0f, 1f);
 
     [Header("Ground")]
     public LayerMask groundLayers;
@@ -54,19 +54,21 @@ public class DeerPatrol : MonoBehaviour
         if (headBone != null)
             headRestRotation = headBone.localRotation;
 
+        if (animator != null)
+            animator.applyRootMotion = false;
+
         UpdateAnimation(false);
         SnapToGround();
 
-        // TEST MODE: Start running immediately.
         if (startStampedeOnStart)
         {
-            StartStampede(testRunDirection, stampedeSpeed);
+            // Each deer runs along its own forward direction.
+            StartStampede(transform.forward, stampedeSpeed);
         }
     }
 
     private void Update()
     {
-        // Stampede mode
         if (stampeding)
         {
             transform.position +=
@@ -83,30 +85,30 @@ public class DeerPatrol : MonoBehaviour
             return;
         }
 
-        // Eating mode
         if (eating)
         {
             UpdateAnimation(false);
             return;
         }
 
-        // Walk toward apple
         if (goingToApple && appleTarget != null)
         {
             MoveTowardsApple();
             return;
         }
 
-        // Normal patrol
         if (pointA == null || pointB == null)
             return;
 
-        Vector3 direction = patrolTarget.position - transform.position;
+        Vector3 direction =
+            patrolTarget.position - transform.position;
+
         direction.y = 0f;
 
         if (direction.magnitude < 0.3f)
         {
-            patrolTarget = patrolTarget == pointA ? pointB : pointA;
+            patrolTarget =
+                patrolTarget == pointA ? pointB : pointA;
             return;
         }
 
@@ -136,7 +138,6 @@ public class DeerPatrol : MonoBehaviour
         );
     }
 
-    // Called by AppleLanding
     public void GoToApple(Transform apple)
     {
         if (apple == null || eating || stampeding)
@@ -153,7 +154,9 @@ public class DeerPatrol : MonoBehaviour
         if (appleTarget == null)
             return;
 
-        Vector3 direction = appleTarget.position - transform.position;
+        Vector3 direction =
+            appleTarget.position - transform.position;
+
         direction.y = 0f;
 
         if (direction.magnitude <= eatingDistance)
@@ -204,9 +207,10 @@ public class DeerPatrol : MonoBehaviour
         patrolTarget = pointA;
     }
 
-    // Called by DeerStampedeTrigger
     public void StartStampede(Vector3 direction, float runSpeed)
     {
+        direction.y = 0f;
+
         if (direction.sqrMagnitude < 0.001f)
             return;
 
@@ -218,6 +222,11 @@ public class DeerPatrol : MonoBehaviour
 
         stampedeDirection = direction.normalized;
         stampedeSpeed = runSpeed;
+
+        if (animator != null)
+            animator.applyRootMotion = false;
+
+        UpdateRunningAnimation();
 
         Debug.Log(name + " started running!");
     }
@@ -259,6 +268,7 @@ public class DeerPatrol : MonoBehaviour
         animator.SetFloat("State", 0f);
     }
 }
+
 
 
 
