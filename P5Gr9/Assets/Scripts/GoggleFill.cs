@@ -1,13 +1,11 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Audio;
-using UnityEngine.XR.ARFoundation;
 
 public class GoggleFill : MonoBehaviour
 {
     [Header("References")]
     public Renderer sphere;                 // the water sphere on the camera
-    public ARCameraManager cameraManager;   // on the Main Camera: passthrough on/off
     public AudioMixer mixer;                // optional, needs an exposed LowPassCutoff
 
     [Header("Timing (seconds)")]
@@ -34,13 +32,14 @@ public class GoggleFill : MonoBehaviour
         }
         mat.SetFloat("_Fill", 1f);
         SetMuffle(1f);
-        cameraManager.enabled = false;   // the real room is no longer needed
 
         for (float t = 0; t < clearTime; t += Time.deltaTime)
         {
-            mat.SetFloat("_TintStrength", 1f - t / clearTime);
+            float k = curve.Evaluate(t / clearTime);
+            mat.SetFloat("_TintStrength", 1f - k);
             yield return null;
         }
+        mat.SetFloat("_TintStrength", 0f);
         sphere.gameObject.SetActive(false);
     }
 
