@@ -18,7 +18,9 @@ public class GoggleFill : MonoBehaviour
     {
         var mat = sphere.material;
         mat.SetFloat("_Fill", 0f);
-        mat.SetFloat("_TintStrength", 1f);
+        mat.SetFloat("_Liquid", 1f);
+        mat.SetFloat("_Cloud", 0f);
+        mat.SetFloat("_DstBlend", 0f); // hide whatever is behind the liquid
         SetMuffle(0f);
 
         yield return new WaitForSeconds(startDelay);
@@ -33,13 +35,15 @@ public class GoggleFill : MonoBehaviour
         mat.SetFloat("_Fill", 1f);
         SetMuffle(1f);
 
+        mat.SetFloat("_DstBlend", 10f); // start blending the world in behind the liquid
+
         for (float t = 0; t < clearTime; t += Time.deltaTime)
         {
             float k = curve.Evaluate(t / clearTime);
-            mat.SetFloat("_TintStrength", 1f - k);
+            mat.SetFloat("_Liquid", 1f - k);
             yield return null;
         }
-        mat.SetFloat("_TintStrength", 0f);
+        mat.SetFloat("_Liquid", 0f);
         sphere.gameObject.SetActive(false);
     }
 
