@@ -12245,7 +12245,7 @@ AudioSource:
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 0}
   m_PlayOnAwake: 1
-  m_Volume: 0.25
+  m_Volume: 0.2
   m_Pitch: 1
   Loop: 0
   Mute: 0
@@ -14734,7 +14734,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GoggleFill
   sphere: {fileID: 1614132283}
-  cameraManager: {fileID: 0}
   mixer: {fileID: 0}
   startDelay: 3
   fillTime: 7
@@ -20632,6 +20631,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9a31796008b2d4e76983b03f8c5008c7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EndExperience
+  goggleFill: {fileID: 0}
 --- !u!4 &1872204417
 Transform:
   m_ObjectHideFlags: 0
