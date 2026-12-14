@@ -1,4 +1,3 @@
-
 using System;
 using System.Collections;
 using UnityEngine;
@@ -34,13 +33,22 @@ public class GoggleFill : MonoBehaviour
             yield break;
         }
 
-        sphereMaterial = sphere.material;
+        // The Timeline should wait for the goggles, not start by itself.
+        if (introTimeline != null && introTimeline.playOnAwake)
+        {
+            Debug.LogWarning(
+                "GoggleFill: turn off Play On Awake on the Intro Timeline, " +
+                "otherwise it starts before the goggles have filled."
+            );
+        }
+
+        Material mat = GetMaterial();
 
         // Initial liquid settings
-        sphereMaterial.SetFloat("_Fill", 0f);
-        sphereMaterial.SetFloat("_Liquid", 1f);
-        sphereMaterial.SetFloat("_Cloud", 0f);
-        sphereMaterial.SetFloat("_DstBlend", 0f);
+        mat.SetFloat("_Fill", 0f);
+        mat.SetFloat("_Liquid", 1f);
+        mat.SetFloat("_Cloud", 0f);
+        mat.SetFloat("_DstBlend", 0f);
 
         SetMuffle(0f);
 
@@ -70,93 +78,141 @@ public class GoggleFill : MonoBehaviour
 
     private IEnumerator FillIn()
     {
-        sphere.gameObject.SetActive(true);
+        Material mat = GetMaterial();
+        ShowSphere();
 
         // Liquid fills the goggles.
         for (float t = 0f; t < fillTime; t += Time.deltaTime)
         {
             float k = curve.Evaluate(t / fillTime);
 
-            sphereMaterial.SetFloat("_Fill", k);
+            mat.SetFloat("_Fill", k);
             SetMuffle(k);
 
             yield return null;
         }
 
-        sphereMaterial.SetFloat("_Fill", 1f);
+        mat.SetFloat("_Fill", 1f);
         SetMuffle(1f);
 
         // Begin revealing the virtual world.
-        sphereMaterial.SetFloat("_DstBlend", 10f);
+        mat.SetFloat("_DstBlend", 10f);
 
         // Liquid gradually becomes transparent.
         for (float t = 0f; t < clearTime; t += Time.deltaTime)
         {
             float k = curve.Evaluate(t / clearTime);
 
-            sphereMaterial.SetFloat("_Liquid", 1f - k);
+            mat.SetFloat("_Liquid", 1f - k);
 
             yield return null;
         }
 
-        sphereMaterial.SetFloat("_Liquid", 0f);
+        mat.SetFloat("_Liquid", 0f);
 
-        // Hide the liquid sphere completely.
-        sphere.gameObject.SetActive(false);
+        // Hide the liquid sphere. Only the renderer is switched off, not the
+        // whole GameObject: if this script sits on the sphere, switching the
+        // GameObject off would switch this script off too, and then the end
+        // animation could never start.
+        sphere.enabled = false;
 
         Debug.Log("Goggle fade-in completed!");
     }
 
     // Call this at the end of the experience.
-    public void EndExperience(Action onComplete = null)
+    // runner: another script that can play the animation if this GameObject
+    // has been switched off (for example by the Timeline).
+    // EndExperience passes itself here.
+    public void EndExperience(Action onComplete = null, MonoBehaviour runner = null)
     {
-        StartCoroutine(FillOut(onComplete));
+        // If the experience ends while the intro is still playing, stop the intro first.
+        StopAllCoroutines();
+
+        MonoBehaviour host = isActiveAndEnabled ? this : runner;
+
+        if (host == null || !host.isActiveAndEnabled)
+        {
+            Debug.LogWarning(
+                $"GoggleFill on '{name}' is switched off and nothing else " +
+                "can play the end animation."
+            );
+            onComplete?.Invoke();
+            return;
+        }
+
+        if (host != this)
+        {
+            Debug.Log(
+                $"GoggleFill on '{name}' was switched off, so " +
+                $"'{host.name}' plays the end animation instead."
+            );
+        }
+
+        host.StartCoroutine(FillOut(onComplete));
     }
 
     private IEnumerator FillOut(Action onComplete)
     {
-        if (sphereMaterial == null)
+        if (sphere == null)
         {
             Debug.LogWarning(
-                "GoggleFill: Material is not initialized!"
+                "GoggleFill: Sphere reference is missing, skipping the end animation."
             );
+            onComplete?.Invoke();
             yield break;
         }
 
-        sphere.gameObject.SetActive(true);
+        Material mat = GetMaterial();
+        ShowSphere();
 
         // Liquid becomes visible again.
         for (float t = 0f; t < clearTime; t += Time.deltaTime)
         {
             float k = curve.Evaluate(t / clearTime);
 
-            sphereMaterial.SetFloat("_Liquid", k);
+            mat.SetFloat("_Liquid", k);
 
             yield return null;
         }
 
-        sphereMaterial.SetFloat("_Liquid", 1f);
+        mat.SetFloat("_Liquid", 1f);
 
         // Hide the world behind the liquid.
-        sphereMaterial.SetFloat("_DstBlend", 0f);
+        mat.SetFloat("_DstBlend", 0f);
 
         // Liquid drains away.
         for (float t = 0f; t < fillTime; t += Time.deltaTime)
         {
             float k = curve.Evaluate(t / fillTime);
 
-            sphereMaterial.SetFloat("_Fill", 1f - k);
+            mat.SetFloat("_Fill", 1f - k);
             SetMuffle(1f - k);
 
             yield return null;
         }
 
-        sphereMaterial.SetFloat("_Fill", 0f);
+        mat.SetFloat("_Fill", 0f);
         SetMuffle(0f);
 
         Debug.Log("Goggle fade-out completed!");
 
         onComplete?.Invoke();
+    }
+
+    // Gets the sphere's material, even if Start() never ran.
+    private Material GetMaterial()
+    {
+        if (sphereMaterial == null)
+            sphereMaterial = sphere.material;
+
+        return sphereMaterial;
+    }
+
+    // Makes the sphere visible again, whichever way it was hidden.
+    private void ShowSphere()
+    {
+        sphere.gameObject.SetActive(true);
+        sphere.enabled = true;
     }
 
     private void SetMuffle(float k)
