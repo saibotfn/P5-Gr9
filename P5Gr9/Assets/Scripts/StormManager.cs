@@ -93,13 +93,16 @@ public class StormManager : MonoBehaviour
     public bool enableHaptics = true;
 
     [Tooltip("How hard the controllers vibrate for close thunder and the big strike (0-1).")]
-    [Range(0f, 1f)] public float closeThunderHaptics = 0.8f;
+    [Range(0f, 1f)] public float closeHapticStrength = 1f;
 
     [Tooltip("How hard they vibrate for distant rumbles (0-1). Set to 0 to only vibrate on close thunder.")]
-    [Range(0f, 1f)] public float distantThunderHaptics = 0.15f;
+    [Range(0f, 1f)] public float distantHapticStrength = 0.35f;
 
-    [Tooltip("The longest a vibration lasts, in seconds.")]
-    [Min(0.1f)] public float maxHapticDuration = 2.5f;
+    [Tooltip("How strongly the vibration reacts to the thunder sound. Raise it if the rumble after the crack feels too weak.")]
+    [Range(1f, 10f)] public float hapticSensitivity = 4f;
+
+    [Tooltip("Holds the vibration back (seconds) so it lands with the sound. Raise it if it still comes before you hear the thunder.")]
+    [Range(0f, 0.5f)] public float hapticDelay = 0.05f;
 
     [Header("Story Timing")]
     [Tooltip("Seconds after the storm starts until the big lightning strike. -1 = only from a trigger zone. Until then there's only distant thunder.")]
@@ -182,6 +185,7 @@ public class StormManager : MonoBehaviour
     void Update()
     {
         HandleKeyboard();
+        UpdateHaptics();
 
         if (!sceneChanged)
             return;
@@ -648,6 +652,9 @@ public class StormManager : MonoBehaviour
         thunderVoices = new AudioSource[ThunderVoiceCount];
         thunderFilters = new AudioLowPassFilter[ThunderVoiceCount];
         thunderSweeps = new Coroutine[ThunderVoiceCount];
+        voiceHapticStrength = new float[ThunderVoiceCount];
+        voiceSlowLevel = new float[ThunderVoiceCount];
+        voiceKickTimer = new float[ThunderVoiceCount];
 
         for (int i = 0; i < ThunderVoiceCount; i++)
         {
@@ -719,52 +726,104 @@ public class StormManager : MonoBehaviour
         thunderSweeps[i] = StartCoroutine(SweepAround(source, angle, angle + sweep * direction, duration, height));
         source.Play();
 
-        // Vibrate the controllers along with the thunder.
-        if (enableHaptics)
-        {
-            float strength = (close ? closeThunderHaptics : distantThunderHaptics) * volume;
-            if (strength > 0f)
-                StartCoroutine(ThunderHaptics(strength, close, angle, angle + sweep * direction, duration));
-        }
+        // Let this voice drive the controller vibration (see HAPTICS below).
+        voiceHapticStrength[i] = close ? closeHapticStrength : distantHapticStrength;
+        voiceSlowLevel[i] = 0f;
+        voiceKickTimer[i] = 0f;
     }
 
     // =====================================
     // HAPTICS
     // =====================================
 
-    readonly List<UnityEngine.XR.InputDevice> hapticDevices = new List<UnityEngine.XR.InputDevice>();
+    // The vibration follows the thunder sound itself: every frame it measures how
+    // loud each thunder voice is right now and vibrates the controllers that hard.
+    // So the crack is felt when it's heard, even if a clip starts quietly.
 
-    // Vibrates the controllers along with a thunder sound. The hand on the side
-    // the thunder comes from vibrates harder, and it follows the sound as it moves.
-    IEnumerator ThunderHaptics(float strength, bool close, float fromAngle, float toAngle, float soundDuration)
+    struct HapticFrame
     {
-        const float step = 0.05f;
-        float hapticDuration = Mathf.Min(soundDuration, maxHapticDuration);
+        public float time;
+        public float left;
+        public float right;
+    }
 
-        for (float t = 0f; t < hapticDuration; t += step)
+    readonly List<UnityEngine.XR.InputDevice> hapticDevices = new List<UnityEngine.XR.InputDevice>();
+    readonly Queue<HapticFrame> hapticQueue = new Queue<HapticFrame>();
+    readonly float[] hapticSamples = new float[256];
+
+    float[] voiceHapticStrength;   // how hard each thunder voice may vibrate (0 = not at all)
+    float[] voiceSlowLevel;        // smoothed loudness, used to spot sudden cracks
+    float[] voiceKickTimer;        // time left of a full-strength jolt
+
+    const float CrackJoltTime = 0.12f;
+    const float CrackThreshold = 0.3f;
+    const float MinFeltAmplitude = 0.2f;   // the controllers barely register anything weaker
+
+    void UpdateHaptics()
+    {
+        if (!enableHaptics || thunderVoices == null)
+            return;
+
+        Transform head = GetListener();
+        Vector3 flatRight = Vector3.ProjectOnPlane(head.right, Vector3.up).normalized;
+
+        float left = 0f;
+        float right = 0f;
+
+        for (int i = 0; i < thunderVoices.Length; i++)
         {
-            float k = t / hapticDuration;
+            AudioSource source = thunderVoices[i];
+            if (voiceHapticStrength[i] <= 0f || source == null || !source.isPlaying)
+                continue;
 
-            // Close thunder: a hard crack, then a fading rumble.
-            // Distant thunder: swells up and fades away again.
-            float envelope = close
-                ? (t < 0.15f ? 1f : 0.7f * (1f - k) * (1f - k))
-                : Mathf.Sin(k * Mathf.PI);
+            // How loud this thunder is right now.
+            source.GetOutputData(hapticSamples, 0);
+            float sum = 0f;
+            for (int s = 0; s < hapticSamples.Length; s++)
+                sum += hapticSamples[s] * hapticSamples[s];
+            float loudness = Mathf.Clamp01(Mathf.Sqrt(sum / hapticSamples.Length) * hapticSensitivity);
 
-            // Small random changes make it feel like a rumble instead of a steady buzz.
-            float flutter = Mathf.Lerp(0.6f, 1f, Mathf.PerlinNoise(t * 8f, 0.5f));
-            float amplitude = strength * envelope * flutter;
+            // A sudden jump in loudness is a crack: give it a short full-strength jolt.
+            if (loudness - voiceSlowLevel[i] > CrackThreshold)
+                voiceKickTimer[i] = CrackJoltTime;
+            voiceSlowLevel[i] = Mathf.Lerp(voiceSlowLevel[i], loudness, 1f - Mathf.Exp(-4f * Time.deltaTime));
 
-            // Where the sound is right now compared to where the player is looking: -1 = left, 1 = right
-            float angle = Mathf.Lerp(fromAngle, toAngle, t / soundDuration);
-            float side = Mathf.Sin(Mathf.DeltaAngle(GetListener().eulerAngles.y, angle) * Mathf.Deg2Rad);
+            float amount = Mathf.Pow(loudness, 0.7f);   // lifts the quieter rumble so it's felt
+            if (voiceKickTimer[i] > 0f)
+            {
+                amount = 1f;
+                voiceKickTimer[i] -= Time.deltaTime;
+            }
+            amount *= voiceHapticStrength[i];
 
-            float left = amplitude * Mathf.Lerp(1f, 0.4f, Mathf.Max(0f, side));
-            float right = amplitude * Mathf.Lerp(1f, 0.4f, Mathf.Max(0f, -side));
+            // The hand on the side the thunder is coming from vibrates harder.
+            Vector3 toSound = Vector3.ProjectOnPlane(source.transform.position - head.position, Vector3.up).normalized;
+            float side = Vector3.Dot(flatRight, toSound);   // -1 = left, 1 = right
 
-            SendHaptics(left, right, step * 1.5f);
-            yield return new WaitForSeconds(step);
+            left += amount * Mathf.Lerp(1f, 0.4f, Mathf.Max(0f, side));
+            right += amount * Mathf.Lerp(1f, 0.4f, Mathf.Max(0f, -side));
         }
+
+        // Hold the values back by hapticDelay, so the vibration lands together with the sound.
+        hapticQueue.Enqueue(new HapticFrame { time = Time.time, left = left, right = right });
+
+        bool due = false;
+        HapticFrame frame = default;
+        while (hapticQueue.Count > 0 && hapticQueue.Peek().time <= Time.time - hapticDelay)
+        {
+            frame = hapticQueue.Dequeue();
+            due = true;
+        }
+
+        if (due)
+            SendHaptics(ToFelt(frame.left), ToFelt(frame.right), 0.1f);
+    }
+
+    // Lifts anything worth feeling above the level where the motors start to buzz.
+    static float ToFelt(float amplitude)
+    {
+        amplitude = Mathf.Clamp01(amplitude);
+        return amplitude < 0.03f ? 0f : Mathf.Lerp(MinFeltAmplitude, 1f, amplitude);
     }
 
     void SendHaptics(float left, float right, float duration)
@@ -783,6 +842,17 @@ public class StormManager : MonoBehaviour
             if (device.TryGetHapticCapabilities(out var capabilities) && capabilities.supportsImpulse)
                 device.SendHapticImpulse(0, amplitude, duration);
         }
+    }
+
+    void StopHaptics()
+    {
+        hapticQueue.Clear();
+        hapticDevices.Clear();
+        UnityEngine.XR.InputDevices.GetDevicesWithCharacteristics(
+            UnityEngine.XR.InputDeviceCharacteristics.Controller, hapticDevices);
+
+        foreach (UnityEngine.XR.InputDevice device in hapticDevices)
+            device.StopHaptics();
     }
 
     // Moves a thunder sound around the player while it plays.
@@ -888,6 +958,7 @@ public class StormManager : MonoBehaviour
             }
         }
 
+        StopHaptics();
         RestoreScene();
     }
 }

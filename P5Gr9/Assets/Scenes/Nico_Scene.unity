@@ -12670,6 +12670,11 @@ MonoBehaviour:
   enableLightningFlashes: 1
   lightningColor: {r: 0.85, g: 0.9, b: 1, a: 1}
   lightningBrightness: 1.2
+  enableHaptics: 1
+  closeHapticStrength: 1
+  distantHapticStrength: 0.35
+  hapticSensitivity: 4
+  hapticDelay: 0.05
   bigLightningTime: 14
   creatureEscapeTime: 18
   enableKeyboardTesting: 1
@@ -20771,7 +20776,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9a31796008b2d4e76983b03f8c5008c7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EndExperience
-  goggleFill: {fileID: 0}
+  goggleFill: {fileID: 1614132285}
 --- !u!4 &1872204417
 Transform:
   m_ObjectHideFlags: 0
