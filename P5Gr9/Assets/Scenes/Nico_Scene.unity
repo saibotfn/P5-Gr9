@@ -14559,7 +14559,7 @@ MonoBehaviour:
   automaticFlight: 1
   startFlightOnPlay: 1
   routeFollower: {fileID: 1329937645}
-  stormManager: {fileID: 0}
+  stormManager: {fileID: 925556088}
   firstPersonController: {fileID: 1458423253}
 --- !u!114 &1329937645
 MonoBehaviour:
@@ -20074,8 +20074,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StormTrigger
   action: 0
-  stormManager: {fileID: 0}
-  player: {fileID: 0}
+  stormManager: {fileID: 925556088}
+  player: {fileID: 1767743037}
   onlyOnce: 1
 --- !u!65 &1749591966
 BoxCollider:
@@ -20808,8 +20808,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9a31796008b2d4e76983b03f8c5008c7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EndExperience
-  goggleFill: {fileID: 0}
-  timeline: {fileID: 0}
+  goggleFill: {fileID: 676825197}
+  timeline: {fileID: 1059268722}
 --- !u!4 &1872204417
 Transform:
   m_ObjectHideFlags: 0
@@ -21234,7 +21234,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DeerStampedeTrigger
   runSpeed: 5
-  player: {fileID: 0}
+  player: {fileID: 1767743037}
   onlyOnce: 1
 --- !u!65 &2086440375
 BoxCollider:
@@ -21266,7 +21266,7 @@ Transform:
   m_GameObject: {fileID: 2086440373}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 481.03, y: 434, z: 2411}
+  m_LocalPosition: {x: 481.03, y: 459.6, z: 2411}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
