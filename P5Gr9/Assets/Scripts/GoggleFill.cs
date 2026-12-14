@@ -32,7 +32,7 @@ public class GoggleFill : MonoBehaviour
     IEnumerator FillIn()
     {
         var mat = sphere.material;
-        sphere.gameObject.SetActive(true);
+        ShowSphere();
 
         // liquid rises, fully opaque the whole time so you can't see through it
         for (float t = 0; t < fillTime; t += Time.deltaTime)
@@ -55,21 +55,41 @@ public class GoggleFill : MonoBehaviour
             yield return null;
         }
         mat.SetFloat("_Liquid", 0f);
-        sphere.gameObject.SetActive(false);
+
+        // Only hide the sphere's renderer, not its whole GameObject. If this script sits
+        // on the sphere, switching the GameObject off would switch this script off too,
+        // and then EndExperience() could never start the end animation.
+        sphere.enabled = false;
     }
 
     // Call this when the experience ends to play the whole thing in reverse:
     // the world fades back out behind the liquid, then the liquid drains to black.
     // onComplete is invoked once the reverse animation has fully finished.
-    public void EndExperience(Action onComplete = null)
+    // runner: another script that can run the animation if this GameObject has been
+    // switched off (for example by the Timeline). EndExperience passes itself here.
+    public void EndExperience(Action onComplete = null, MonoBehaviour runner = null)
     {
-        StartCoroutine(FillOut(onComplete));
+        // If the experience ends while the intro is still playing, stop the intro first.
+        StopAllCoroutines();
+
+        MonoBehaviour host = isActiveAndEnabled ? this : runner;
+        if (host == null || !host.isActiveAndEnabled)
+        {
+            Debug.LogWarning($"GoggleFill on '{name}' is switched off and nothing else can run the end animation.");
+            onComplete?.Invoke();
+            return;
+        }
+
+        if (host != this)
+            Debug.Log($"GoggleFill on '{name}' was switched off, so '{host.name}' plays the end animation instead.");
+
+        host.StartCoroutine(FillOut(onComplete));
     }
 
     IEnumerator FillOut(Action onComplete)
     {
         var mat = sphere.material;
-        sphere.gameObject.SetActive(true);
+        ShowSphere();
 
         // fade the liquid's alpha back up, hiding the world again
         for (float t = 0; t < clearTime; t += Time.deltaTime)
@@ -94,6 +114,12 @@ public class GoggleFill : MonoBehaviour
         SetMuffle(0f);
 
         onComplete?.Invoke();
+    }
+
+    void ShowSphere()
+    {
+        sphere.gameObject.SetActive(true);
+        sphere.enabled = true;
     }
 
     void SetMuffle(float k)

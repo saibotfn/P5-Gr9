@@ -20777,6 +20777,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EndExperience
   goggleFill: {fileID: 1614132285}
+  timeline: {fileID: 0}
 --- !u!4 &1872204417
 Transform:
   m_ObjectHideFlags: 0
