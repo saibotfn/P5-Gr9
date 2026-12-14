@@ -89,6 +89,18 @@ public class StormManager : MonoBehaviour
     [Tooltip("How bright a full flash is compared to normal daylight. Lower it if the flashes feel too strong in the headset.")]
     [Range(0f, 3f)] public float lightningBrightness = 1.2f;
 
+    [Header("Haptics (controller vibration)")]
+    public bool enableHaptics = true;
+
+    [Tooltip("How hard the controllers vibrate for close thunder and the big strike (0-1).")]
+    [Range(0f, 1f)] public float closeThunderHaptics = 0.8f;
+
+    [Tooltip("How hard they vibrate for distant rumbles (0-1). Set to 0 to only vibrate on close thunder.")]
+    [Range(0f, 1f)] public float distantThunderHaptics = 0.15f;
+
+    [Tooltip("The longest a vibration lasts, in seconds.")]
+    [Min(0.1f)] public float maxHapticDuration = 2.5f;
+
     [Header("Story Timing")]
     [Tooltip("Seconds after the storm starts until the big lightning strike. -1 = only from a trigger zone. Until then there's only distant thunder.")]
     public float bigLightningTime = 14f;
@@ -706,6 +718,71 @@ public class StormManager : MonoBehaviour
 
         thunderSweeps[i] = StartCoroutine(SweepAround(source, angle, angle + sweep * direction, duration, height));
         source.Play();
+
+        // Vibrate the controllers along with the thunder.
+        if (enableHaptics)
+        {
+            float strength = (close ? closeThunderHaptics : distantThunderHaptics) * volume;
+            if (strength > 0f)
+                StartCoroutine(ThunderHaptics(strength, close, angle, angle + sweep * direction, duration));
+        }
+    }
+
+    // =====================================
+    // HAPTICS
+    // =====================================
+
+    readonly List<UnityEngine.XR.InputDevice> hapticDevices = new List<UnityEngine.XR.InputDevice>();
+
+    // Vibrates the controllers along with a thunder sound. The hand on the side
+    // the thunder comes from vibrates harder, and it follows the sound as it moves.
+    IEnumerator ThunderHaptics(float strength, bool close, float fromAngle, float toAngle, float soundDuration)
+    {
+        const float step = 0.05f;
+        float hapticDuration = Mathf.Min(soundDuration, maxHapticDuration);
+
+        for (float t = 0f; t < hapticDuration; t += step)
+        {
+            float k = t / hapticDuration;
+
+            // Close thunder: a hard crack, then a fading rumble.
+            // Distant thunder: swells up and fades away again.
+            float envelope = close
+                ? (t < 0.15f ? 1f : 0.7f * (1f - k) * (1f - k))
+                : Mathf.Sin(k * Mathf.PI);
+
+            // Small random changes make it feel like a rumble instead of a steady buzz.
+            float flutter = Mathf.Lerp(0.6f, 1f, Mathf.PerlinNoise(t * 8f, 0.5f));
+            float amplitude = strength * envelope * flutter;
+
+            // Where the sound is right now compared to where the player is looking: -1 = left, 1 = right
+            float angle = Mathf.Lerp(fromAngle, toAngle, t / soundDuration);
+            float side = Mathf.Sin(Mathf.DeltaAngle(GetListener().eulerAngles.y, angle) * Mathf.Deg2Rad);
+
+            float left = amplitude * Mathf.Lerp(1f, 0.4f, Mathf.Max(0f, side));
+            float right = amplitude * Mathf.Lerp(1f, 0.4f, Mathf.Max(0f, -side));
+
+            SendHaptics(left, right, step * 1.5f);
+            yield return new WaitForSeconds(step);
+        }
+    }
+
+    void SendHaptics(float left, float right, float duration)
+    {
+        hapticDevices.Clear();
+        UnityEngine.XR.InputDevices.GetDevicesWithCharacteristics(
+            UnityEngine.XR.InputDeviceCharacteristics.Controller, hapticDevices);
+
+        foreach (UnityEngine.XR.InputDevice device in hapticDevices)
+        {
+            bool isLeft = (device.characteristics & UnityEngine.XR.InputDeviceCharacteristics.Left) != 0;
+            float amplitude = Mathf.Clamp01(isLeft ? left : right);
+            if (amplitude < 0.01f)
+                continue;
+
+            if (device.TryGetHapticCapabilities(out var capabilities) && capabilities.supportsImpulse)
+                device.SendHapticImpulse(0, amplitude, duration);
+        }
     }
 
     // Moves a thunder sound around the player while it plays.
